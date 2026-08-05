@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ .Title }} | GEPT 全民英檢單字測驗系統</title>
+  <meta name="description" content="GEPT全民英檢初級、中級、中高級單字線上練習與測驗系統，提供中翻英、英翻中、單字拼寫及四種格式匯出功能。">
+  <link rel="stylesheet" href="{{ "css/gept-quiz.css" | relURL }}">
+  <!-- Client-side Export Libraries -->
+  <script src="{{ "js/xlsx.full.min.js" | relURL }}"></script>
+  <script src="{{ "js/html2pdf.bundle.min.js" | relURL }}"></script>
+  <script src="{{ "js/docx.iife.js" | relURL }}"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- Site Header -->
+    <header class="site-header">
+      <h1 class="site-title">GEPT 全民英檢單字線上測驗</h1>
+      <p class="site-subtitle">精準高效複習 · 初級 / 中級 / 中高級單字特訓</p>
+    </header>
+
+    <main id="app">
+      <!-- Section 1: Settings Page -->
+      <section id="settings-section" class="quiz-card">
+        <h2 class="card-title">⚙️ 測驗參數設定</h2>
+        
+        <div class="form-grid">
+          <!-- 1. Level Select -->
+          <div class="form-group">
+            <label class="form-label" for="level-select">測驗級別</label>
+            <select id="level-select" class="form-select">
+              <option value="elementary">🟢 初級 (GEPT Elementary)</option>
+              <option value="intermediate">🔵 中級 (GEPT Intermediate)</option>
+              <option value="high_intermediate">🟣 中高級 (GEPT High-Intermediate)</option>
+            </select>
+          </div>
+
+          <!-- 2. Quiz Type -->
+          <div class="form-group">
+            <label class="form-label" for="type-select">測驗類型</label>
+            <select id="type-select" class="form-select">
+              <option value="c2e">🔤 中翻英 (選擇題)</option>
+              <option value="e2c">📖 英翻中 (選擇題)</option>
+              <option value="spelling">✍️ 單字測驗 (拼寫填空)</option>
+            </select>
+          </div>
+
+          <!-- 3. Question Count -->
+          <div class="form-group">
+            <label class="form-label" for="count-select">測驗題數</label>
+            <select id="count-select" class="form-select">
+              <option value="5">5 題</option>
+              <option value="10" selected>10 題</option>
+              <option value="15">15 題</option>
+              <option value="20">20 題</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 1rem;">
+          <button id="btn-start" class="btn-primary" style="width: 100%; max-width: 320px;">🚀 開始測驗</button>
+        </div>
+
+        <!-- 4. Cumulative Score Dashboard -->
+        <div class="score-board">
+          <div class="score-title">
+            <span>📊 累計成績看板</span>
+            <button id="btn-reset-scores" class="btn-secondary" style="font-size: 0.8rem; padding: 0.3rem 0.75rem;">重設紀錄</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-badge badge-elem">初級</span>
+              <div id="stat-elem-value" class="stat-value">0 / 0</div>
+              <div id="stat-elem-percent" class="stat-percent">(0.0%)</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="stat-badge badge-inter">中級</span>
+              <div id="stat-inter-value" class="stat-value">0 / 0</div>
+              <div id="stat-inter-percent" class="stat-percent">(0.0%)</div>
+            </div>
+
+            <div class="stat-card">
+              <span class="stat-badge badge-high">中高級</span>
+              <div id="stat-high-value" class="stat-value">0 / 0</div>
+              <div id="stat-high-percent" class="stat-percent">(0.0%)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Quiz In-Progress Page -->
+      <section id="quiz-section" class="quiz-card hidden">
+        <div class="quiz-header">
+          <h2 class="card-title" style="margin-bottom: 0;">📝 單字測驗進行中</h2>
+          <span id="quiz-progress-text" style="font-weight: 600; color: var(--secondary);">第 1 / 10 題</span>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar-container">
+          <div id="progress-bar-fill" class="progress-bar-fill"></div>
+        </div>
+
+        <!-- Question Prompt -->
+        <div class="question-prompt-box">
+          <div id="prompt-pos" class="prompt-pos">noun</div>
+          <div id="prompt-text" class="prompt-text">能力、才能</div>
+        </div>
+
+        <!-- Multiple Choice Options -->
+        <div id="mc-options-container" class="options-grid">
+          <!-- Dynamically populated options -->
+        </div>
+
+        <!-- Spelling Input Box -->
+        <div id="spelling-container" class="spelling-box hidden">
+          <input type="text" id="spelling-input" class="form-input" placeholder="請輸入英文單字..." autocomplete="off">
+          <button id="btn-submit-spelling" class="btn-primary" style="white-space: nowrap;">確認送出</button>
+        </div>
+
+        <!-- Immediate Feedback Banner -->
+        <div id="feedback-banner" class="feedback-banner">
+          <div id="feedback-status-text" class="feedback-header">🎉 答對了！</div>
+          <div id="feedback-correct-answer" class="feedback-correct-answer"></div>
+        </div>
+
+        <div style="text-align: right; margin-top: 1rem;">
+          <button id="btn-next" class="btn-primary hidden">下一題 ➡️</button>
+        </div>
+      </section>
+
+      <!-- Section 3: Quiz Summary Page -->
+      <section id="summary-section" class="quiz-card hidden">
+        <div class="summary-header-box">
+          <h2 style="font-size: 1.5rem; color: var(--text-muted); margin-bottom: 0.5rem;">🎉 測驗完成！本次成績統計</h2>
+          <div id="summary-score-text" class="summary-score-large">8 / 10</div>
+          <div id="summary-percentage-text" class="summary-percentage">得分答對率：80.0%</div>
+        </div>
+
+        <!-- Multi-format Export Section -->
+        <div class="export-section">
+          <div class="export-title">📥 匯出本次測驗結果總結報告</div>
+          <div class="export-buttons">
+            <button id="btn-export-txt" class="btn-export">📄 匯出純文字 (TXT)</button>
+            <button id="btn-export-docx" class="btn-export">📝 匯出 Word (DOCX)</button>
+            <button id="btn-export-xlsx" class="btn-export">📊 匯出 Excel (XLSX)</button>
+            <button id="btn-export-pdf" class="btn-export">📕 匯出 PDF 文件</button>
+          </div>
+        </div>
+
+        <!-- Review Table -->
+        <h3 class="card-title" style="font-size: 1.2rem;">📋 題目與答題狀況回顧</h3>
+        <div class="review-table-wrapper">
+          <table class="review-table">
+            <thead>
+              <tr>
+                <th style="width: 60px;">題號</th>
+                <th>題目內容 (詞性)</th>
+                <th>您的回答</th>
+                <th>正確答案</th>
+                <th style="width: 90px;">結果</th>
+              </tr>
+            </thead>
+            <tbody id="review-table-body">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+          <button id="btn-restart" class="btn-primary" style="width: 100%; max-width: 320px;">🔄 再次測驗 / 重新設定</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ "js/gept-quiz.js" | relURL }}"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+baseURL = "http://localhost:1313/"
+defaultContentLanguage = "zh-tw"
+title = "GEPT 全民英檢單字測驗系統"
+
+[params]
+  description = "提供 GEPT 初級、中級、中高級單字練習與測驗"

@@ -1,0 +1,7 @@
+node_modules/
+public/
+resources/
+.hugo_buildhost
+scripts/inspect_pdf.js
+scripts/parse_pdf_ocr.js
+scripts/test_parse.js
